@@ -1,0 +1,35 @@
+name: Tagebuch-Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: README vorhanden?
+        run: test -f README.md && echo "README.md gefunden"
+
+      - name: Tagebuch-Einträge prüfen
+        run: |
+          fehler=0
+          for datei in tag*.md; do
+            [ -e "$datei" ] || continue
+            nummer=$(echo "$datei" | sed 's/[^0-9]//g')
+            if head -1 "$datei" | grep -q "^# Tag $nummer – "; then
+              echo "OK: $datei"
+            else
+              echo "FEHLER: $datei beginnt nicht mit '# Tag $nummer – <Datum>'"
+              fehler=1
+            fi
+            if ! grep -q "^## Was habe ich gelernt?" "$datei"; then
+              echo "FEHLER: $datei hat keinen Abschnitt 'Was habe ich gelernt?'"
+              fehler=1
+            fi
+          done
+          exit $fehler
